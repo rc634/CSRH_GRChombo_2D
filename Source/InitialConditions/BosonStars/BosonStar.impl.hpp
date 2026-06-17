@@ -153,26 +153,41 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
 
 
     // Here we use Thomas Helfer's trick and find the corresponding fixed values to be substracted in the initial guess
-    // is kroneka delta in infinite separation
+    // its kroneka delta in infinite separation
     double kroneker_helfer[3][3] = {{1.,0.,0.},{0.,1.,0.},{0.,0.,1.}};
     double gamma[3][3] = {{0.,0.,0.},{0.,0.,0.},{0.,0.,0.}};
+    double h_sum[3][3] = {{0.,0.,0.},{0.,0.,0.},{0.,0.,0.}};
+    double det_h_sum = 0.;
     double Kij[3][3] = {{0.,0.,0.},{0.,0.,0.},{0.,0.,0.}};
+
+    // sum rescaled metrics 
+    FOR2(i,j) {
+      h_sum[i][j] = bs1.h[i][j] + bs2.h[i][j] - kroneker_helfer[i][j];
+    }
+    // cartoon term
+    h_sum[2][2] = bs1.h[2][2] + bs2.h[2][2] - kroneker_helfer[2][2];
+
+    det_h_sum = ( h_sum[0][0] * h_sum[1][1]
+                  - h_sum[0][1] * h_sum[1][0]) 
+                * h_sum[2][2];
 
 
     // GAUGE
     // take vars from pixel sum
-    vars.chi = pow(pow(bs1.chi,-4)+pow(bs2.chi,-4),-1./4.);
+    vars.chi = pow(pow(bs1.chi, -0.25) + pow(bs2.chi, -0.25) - 1., -4.);
+    vars.chi *= pow(det_h_sum,-1./3.);
     // pre-collapsed lapse
     vars.lapse = sqrt(vars.chi);
     vars.shift[0] = bs1.shift_x + bs2.shift_x;
 
     // METRIC 
     FOR2(i,j) {
-      vars.h[i][j] = bs1.h[i][j] + bs2.h[i][j] - kroneker_helfer[i][j];
+      vars.h[i][j] = h_sum[i][j] * pow(det_h_sum,-1./3.);
       gamma[i][j] = vars.h[i][j] / vars.chi;
     }
     // cartoon term 
-    vars.hww = bs1.h[2][2] + bs2.h[2][2] - kroneker_helfer[2][2];
+    vars.hww = h_sum[2][2] * pow(det_h_sum,-1./3.);
+    gamma[2][2] = vars.hww / vars.chi;
 
     // CURVATURE
     vars.K = bs1.trK + bs2.trK;
@@ -199,6 +214,10 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
     // Store the initial values of the variables
     current_cell.store_vars(vars);
 }
+
+
+
+
 
 
 // // Compute the value of the initial vars on the grid

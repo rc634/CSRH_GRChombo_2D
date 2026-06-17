@@ -45,7 +45,7 @@ binary_rapidity = 0.309519 # 0.549306 #  # 0.0548582 # 20.14 # 0.090244187856146
 BS_phase = 0.0
 BS_eigen = 0 # accepts ints < 20, radial excitation mode. If you really need eigen>=20 ask Robin
 BS_gridpoints = 300001
-BS_amplitude = 0.15 #
+BS_amplitude = 0.10 #
 binary = true # make false for one star
 binary_type = 1 0 # type of each component: 0=boson star, 1=black hole
 BH_mass = 1. # makes an isotropic black hole at the offset position, make sure binary_separation =/= 0
@@ -129,8 +129,8 @@ lo_boundary = 1 2
 # 0 = even
 # 1,2 = odd x,y
 # 3 = odd xy
-vars_parity            = 0 0 3 0 0   # chi, hij and hww
-                         0 0 3 0 0   # K and Aij
+vars_parity            = 0 0 4 0 0   # chi, hij and hww
+                         0 0 4 0 0   # K and Aij
                          0 1 2       # Theta, Gamma
                          0 1 2 1 2   # lapse shift and B
                          0 0         # phi and Phi_Im

@@ -145,7 +145,7 @@ struct BSPixel
 
         // analytic gauge vars
         lapse = omega * psi / sqrt(pc_os);
-        shift_x = s_ * c_ * (psi*psi - omega*omega) / pc_os;
+        shift_x = s_ * c_ * (omega*omega - psi*psi) / pc_os;
         nU[0] = 1./lapse; 
         nU[1] = - shift_x/lapse;
 
@@ -200,7 +200,7 @@ struct BSPixel
         // extrinsic curvature
         const double dpsi_o_psi     = dpsi/psi;
         const double domega_o_omega = domega/omega;
-        K[2][2] = lapse * s_ * (x_tilde/r) * dpsi_o_psi;
+        K[2][2] = lapse * s_ * (x/r) * dpsi_o_psi;
         K[1][1] = K[2][2];
         K[0][1] = lapse * c_ * s_ * (y/r) * (domega_o_omega - dpsi_o_psi);
         K[0][2] = lapse * c_ * s_ * (z/r) * (domega_o_omega - dpsi_o_psi);
@@ -208,7 +208,7 @@ struct BSPixel
         K[1][0] = K[0][1];
         K[2][0] = K[0][2];
         K[2][1] = K[1][2];
-        K[0][0] = lapse * (x_tilde/r) * s_ * c_* c_
+        K[0][0] = lapse * (x/r) * s_ * c_* c_
                    * ( 2.*domega_o_omega - dpsi_o_psi
                       - v_*v_ * omega * domega / (psi*psi));
 
