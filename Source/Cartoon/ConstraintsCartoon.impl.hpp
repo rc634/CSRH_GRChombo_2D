@@ -153,9 +153,14 @@ Constraints<potential_t>::constraint_equations(
     out.Mom_abs = Mom_abs;
 
     out.rho = emtensor.rho;
-    data_t det_gamma = TensorAlgebra::compute_determinant(vars.h);
-    det_gamma *= vars.hww;
-    out.rho_ADM = out.rho * det_gamma;
+    data_t det_h = TensorAlgebra::compute_determinant(vars.h);
+    det_h *= vars.hww;
+    data_t geom_Ham = ricci.scalar
+                    + (GR_SPACEDIM - 1.) * vars.K * vars.K / GR_SPACEDIM
+                    - tr_A2;
+    out.rho_ADM = geom_Ham / (16. * M_PI * m_G_Newton)
+                * sqrt(det_h) * pow(chi_regularised, -1.5)
+                * 2. * M_PI * cartoon_coord;
     FOR(i)
     {
         out.Si[i] = emtensor.Si[i];

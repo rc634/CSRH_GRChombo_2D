@@ -18,7 +18,7 @@ plot_prefix = plt/Bosonp_
 checkpoint_interval = 100
 # set to 0 to turn off plot files (except at t=0 and t=stop_time)
 # set to -1 to never ever print plotfiles
-plot_interval = 1
+plot_interval = 10
 num_plot_vars = 8
 # plot_vars = phi phi_Im Weyl4_Re Weyl4_Im rho chi Ham Mom #Sxx Sxy Syy Sww S Sxx_TF Sxy_TF Syy_TF Sww_TF
 plot_vars = chi K lapse phi Ham Mom N mod_phi
@@ -45,7 +45,7 @@ binary_rapidity = 0.309519 # 0.549306 #  # 0.0548582 # 20.14 # 0.090244187856146
 BS_phase = 0.0
 BS_eigen = 0 # accepts ints < 20, radial excitation mode. If you really need eigen>=20 ask Robin
 BS_gridpoints = 300001
-BS_amplitude = 0.10 #
+BS_amplitude = 0.10 # 0.15 #
 binary = true # make false for one star
 binary_type = 1 0 # type of each component: 0=boson star, 1=black hole
 BH_mass = 1. # makes an isotropic black hole at the offset position, make sure binary_separation =/= 0
@@ -75,7 +75,7 @@ N2 = 512
 L = 512
 
 # Maximum number of times you can regrid above coarsest level
-max_level = 4 # There are (max_level+1) grids, so min is zero
+max_level = 5 # There are (max_level+1) grids, so min is zero
 # Frequency of regridding at each level and thresholds on the tagging
 # Need one for each level except the top one, ie max_level items
 # Generally you do not need to regrid frequently on every level
@@ -129,14 +129,14 @@ lo_boundary = 1 2
 # 0 = even
 # 1,2 = odd x,y
 # 3 = odd xy
-vars_parity            = 0 0 4 0 0   # chi, hij and hww
-                         0 0 4 0 0   # K and Aij
+vars_parity            = 0 0 6 0 0   # chi, hij and hww
+                         0 0 6 0 0   # K and Aij
                          0 1 2       # Theta, Gamma
                          0 1 2 1 2   # lapse shift and B
                          0 0         # phi and Phi_Im
                          0 0         # Pi and Pi_im
 vars_parity_diagnostic = 0 1 2 0     # Ham and Mom
-                         0 4         # Weyl
+                         0 7         # Weyl
                          0 0         # ADM M and P
                          0 0 0 0 0 0 0 0 0 0 0 0          # rho and other ones
 
@@ -233,7 +233,7 @@ extraction_levels_ADM = 0
 extraction_extrapolation_order_ADM = 3 # 2 or 3
 extraction_extrapolation_radii_ADM = 0 1 2
 # Mass extraction params
-mass_extraction_center = 64 0
+mass_extraction_center = 256 0
 activate_mass_extraction = 1
 num_mass_extraction_radii = 1
 mass_extraction_radii = 64.
