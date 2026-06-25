@@ -21,7 +21,7 @@ class RHUnion
     double m_courant           = 0.25;     // normal chase step size
     double m_thresh_high       = 0.0001;    // above: slow chase + stale repeats
     double m_thresh_close     = 0.0005;   // below: switch from fast chase to Newton
-    double m_thresh_super_low  = 0.000001; // below: surface converged, stop
+    double m_thresh_super_low  = 0.0000001; // below: surface converged, stop
     double m_newton_delta_f    = 1e-4;    // finite difference step for Jacobian assembly
     std::vector<RHSurf> m_surfaces;
     std::vector<std::ofstream> m_outfiles;
@@ -214,6 +214,19 @@ class RHUnion
 
         const auto t_start = std::chrono::steady_clock::now();
 
+        // reset any surface whose mean radius has drifted out of bounds
+        for (auto &surf : m_surfaces)
+        {
+            if (surf.m_dead || surf.m_state == RHSurf::SolverState::DORMANT) continue;
+            const double r = surf.average_f();
+            if (r <= surf.m_rmin || r >= surf.m_rmax)
+            {
+                pout() << "RHFinder: surface " << surf.m_index
+                       << " out of bounds (mean_r=" << r << "), resetting to r=5\n";
+                surf.reset(5.0);
+            }
+        }
+
         // update dormancy: surfaces before their start time stay/become dormant;
         // surfaces that have just passed their start time wake to FAR for classification
         for (auto &surf : m_surfaces)
@@ -377,14 +390,20 @@ class RHUnion
     {
         if (procID() != 0) return;
         for (int i = 0; i < (int)m_surfaces.size(); ++i)
+        {
+            if (m_surfaces[i].m_state == RHSurf::SolverState::DORMANT) continue;
             m_surfaces[i].print_diagnostics(m_outfiles[i], a_time);
+        }
     }
 
     void fout(double a_time)
     {
         if (procID() != 0) return;
         for (int i = 0; i < (int)m_surfaces.size(); ++i)
+        {
+            if (m_surfaces[i].m_state == RHSurf::SolverState::DORMANT) continue;
             m_surfaces[i].print_f(m_ffiles[i], a_time);
+        }
     }
 
     // Remove rows with t > a_restart_time from all output files.

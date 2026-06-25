@@ -76,6 +76,12 @@ class RHSurf
             m_theta[i] = (i + 0.5 - m_NG) * m_d_theta;
     }
 
+    void reset(double a_r = 5.0)
+    {
+        std::fill(m_f.begin(), m_f.end(), a_r);
+        m_state = SolverState::FAR;
+    }
+
     double df(int ii) const
     {
         return (-m_f[ii+2] + 8.0*m_f[ii+1] - 8.0*m_f[ii-1] + m_f[ii-2])

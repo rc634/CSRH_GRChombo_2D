@@ -245,16 +245,16 @@ num_points_theta_mass = 24
 
 # RHFinder (NOT AH Finder, R is Robins one)
 RH_activate = true
-RH_num_horizons = 2
+RH_num_horizons = 3
 
 # horizon vector args, i.e. 1 per horizon
-RH_initial_radii = 0.6 0.6
-RH_initial_centre = 192. 192.
-RH_num_points = 32 64 64 
-RH_time_step_freq = 4000 4000 
+RH_initial_radii = 0.6 0.6 0.6
+RH_initial_centre = 192. 194. 196.
+RH_num_points = 32 32 32 
+RH_time_step_freq = 4000 4000 4000 
 RH_chase_speeds = 1 1 1 1 1 1
 RH_level = 1 1 1 1 1 1 1 1 1 1 1
-RH_start_times = -1.0 -1.0 -1.0
+RH_start_times = -1.0 -1.0 1.0
 
 # newton solver barely makes a difference, leave off for now
 RH_newton_crit = 0 0 0 0 0 0 0 0 0 0 0 
