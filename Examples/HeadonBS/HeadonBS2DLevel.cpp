@@ -32,6 +32,9 @@
 #include "WeylExtraction.hpp"
 #include "WeylOmScalar.hpp"
 
+// For scalar field extraction
+#include "ScalarFieldExtraction.hpp"
+
 //Boson Star
 #include "BosonStar.hpp"
 #include "ComplexScalarField.hpp"
@@ -150,6 +153,7 @@ void HeadonBS2DLevel::specificPostTimeStep()
         (m_time == 0.); // this form is used when 'specificPostTimeStep' was
                         // called during setup at t=0 from Main
 
+    // ── Diagnostics: compute Weyl4 and constraints on every level ────────────
     fillAllGhosts();
 
     Potential potential(m_p.potential_params);
@@ -159,7 +163,7 @@ void HeadonBS2DLevel::specificPostTimeStep()
     BoxLoops::loop(Constraints<Potential>(m_dx, potential, m_p.m_G_Newton),
                        m_state_new, m_state_diagnostics, EXCLUDE_GHOST_CELLS);
 
-
+    // ── Apparent horizon finder (Chombo AHFinder, compile-time flag) ──────────
 #ifdef USE_AHFINDER
     if (m_p.AH_activate && m_level == m_p.AH_params.level_to_run)
     {
@@ -183,20 +187,16 @@ void HeadonBS2DLevel::specificPostTimeStep()
     }
 #endif
 
+    // ── GW extraction: Weyl4 spherical harmonic modes on extraction spheres ──
     if (m_p.activate_extraction == 1 &&
        at_level_timestep_multiple(m_p.extraction_params.min_extraction_level()))
     {
-        // Do the extraction on the min extraction level
         if (m_level == m_p.extraction_params.min_extraction_level())
         {
             if (m_verbosity)
-            {
                 pout() << "BinaryBSLevel::specificPostTimeStep:"
                           " Extracting gravitational waves." << endl;
-            }
 
-
-            // Refresh the interpolator and do the interpolation
             m_gr_amr.m_interpolator->refresh();
             WeylExtraction gw_extraction(m_p.extraction_params, m_dt, m_time,
                                          first_step, m_restart_time);
@@ -204,13 +204,33 @@ void HeadonBS2DLevel::specificPostTimeStep()
         }
     }
 
+    // ── Scalar extraction: phi spherical harmonic modes on extraction spheres ─
+    if (m_p.activate_scalar_extraction &&
+        at_level_timestep_multiple(
+            m_p.scalar_extraction_params.min_extraction_level()))
+    {
+        if (m_level == m_p.scalar_extraction_params.min_extraction_level())
+        {
+            if (m_verbosity)
+                pout() << "BinaryBSLevel::specificPostTimeStep:"
+                          " Extracting scalar field modes." << endl;
+
+            m_gr_amr.m_interpolator->refresh();
+            ScalarFieldExtraction scalar_extraction(
+                m_p.scalar_extraction_params, m_dt, m_time, first_step,
+                m_restart_time);
+            scalar_extraction.execute_query(m_gr_amr.m_interpolator);
+        }
+    }
+
+    // ── Noether charge: integrated over full AMR hierarchy on coarsest level ──
     if (at_level_timestep_multiple(0))
     {
         BoxLoops::loop(NoetherCharge<>(m_dx), m_state_new, m_state_diagnostics,
                   EXCLUDE_GHOST_CELLS);
     }
 
-    // Robins Radius Horizon finder
+    // ── Apparent horizon finder (Robin's radius-based finder) ─────────────────
     if (m_p.m_RH_activate)
     {
         // setup on the first call (fresh start or restart); surfaces are empty
@@ -229,10 +249,13 @@ void HeadonBS2DLevel::specificPostTimeStep()
         m_bh_amr.m_rh_union.update(m_time, m_level);
     }
 
+    // ── Global scalar diagnostics: written once per coarse timestep ───────────
     if (m_level == 0)
     {
         bool first_step = (m_time == 0.);
         AMRReductions<VariableType::diagnostic> amr_reductions(m_bh_amr);
+
+        // Constraint norms
         double L2_Ham = amr_reductions.norm(c_Ham, 2, true);
         double L2_Mom = amr_reductions.norm(Interval(c_Mom1, c_Mom2), 2, true);
         SmallDataIO constraints_file("constraint_norms",
@@ -240,11 +263,10 @@ void HeadonBS2DLevel::specificPostTimeStep()
                                          SmallDataIO::APPEND, first_step);
         constraints_file.remove_duplicate_time_data();
         if (first_step)
-        {
             constraints_file.write_header_line({"L^2_Ham", "L^2_Mom"});
-        }
         constraints_file.write_time_data_line({L2_Ham, L2_Mom});
 
+        // ADM mass
         int adm_min_level = 0;
         bool calculate_adm = at_level_timestep_multiple(adm_min_level);
         if (calculate_adm)
@@ -256,12 +278,11 @@ void HeadonBS2DLevel::specificPostTimeStep()
                                 first_step);
             M_ADM_file.remove_duplicate_time_data();
             if (first_step)
-            {
                 M_ADM_file.write_header_line({"M_ADM"});
-            }
             M_ADM_file.write_time_data_line({M_ADM});
         }
 
+        // Noether charge (total scalar particle number)
         double noether_charge = amr_reductions.sum(c_N);
         SmallDataIO noether_charge_file("NoetherCharge", m_dt, m_time,
                                         m_restart_time,
@@ -269,24 +290,21 @@ void HeadonBS2DLevel::specificPostTimeStep()
                                         first_step);
         noether_charge_file.remove_duplicate_time_data();
         if (m_time == 0.)
-        {
             noether_charge_file.write_header_line({"Noether Charge"});
-        }
         noether_charge_file.write_time_data_line({noether_charge});
 
+        // Minimum conformal factor (proxy for BH formation)
         AMRReductions<VariableType::evolution> amr_reductions_evolution(m_gr_amr);
-	double min_chi = amr_reductions_evolution.min(c_chi);
+        double min_chi = amr_reductions_evolution.min(c_chi);
         SmallDataIO min_chi_file("min_chi",
                                         m_dt, m_time, m_restart_time,
                                         SmallDataIO::APPEND, first_step);
         min_chi_file.remove_duplicate_time_data();
         if (first_step)
-        {
             min_chi_file.write_header_line({"min_chi"});
-        }
         min_chi_file.write_time_data_line({min_chi});
 
-        // Compute the maximum of mod_phi and write it to a file
+        // Maximum scalar field amplitude
         double mod_phi_max = amr_reductions.max(c_mod_phi);
         SmallDataIO mod_phi_max_file("mod_phi_max", m_dt, m_time,
                                  m_restart_time,
@@ -294,11 +312,8 @@ void HeadonBS2DLevel::specificPostTimeStep()
                                  first_step);
         mod_phi_max_file.remove_duplicate_time_data();
         if (m_time == 0.)
-        {
             mod_phi_max_file.write_header_line({"max mod phi"});
-        }
         mod_phi_max_file.write_time_data_line({mod_phi_max});
-
     }
 
 }

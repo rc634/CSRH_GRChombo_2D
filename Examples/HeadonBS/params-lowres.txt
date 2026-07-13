@@ -232,6 +232,36 @@ extraction_radii_ADM = 48.
 extraction_levels_ADM = 0
 extraction_extrapolation_order_ADM = 3 # 2 or 3
 extraction_extrapolation_radii_ADM = 0 1 2
+
+#################################################
+
+# Scalar field extraction params
+activate_scalar_extraction = 1
+scalar_extraction_center = 256 0
+scalar_num_extraction_radii = 3
+scalar_extraction_radii = 160. 180. 200.
+scalar_extraction_levels = 1 1 1
+scalar_num_points_phi = 72
+scalar_num_points_theta = 108
+scalar_num_modes = 12
+# l m for spherical harmonics (spin weight 0, so l >= 0)
+scalar_modes = 0 0
+               1 0
+               2 0
+               2 1
+               2 2
+               3 0
+               3 1
+               3 2
+               3 3
+               4 0
+               5 0
+               6 0
+
+scalar_write_extraction = 0
+scalar_extraction_subpath = "data/extraction"
+scalar_integral_file_prefix = "Scalar_mode_"
+
 # Mass extraction params
 mass_extraction_center = 256 0
 activate_mass_extraction = 1

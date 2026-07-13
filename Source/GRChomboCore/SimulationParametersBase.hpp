@@ -170,6 +170,104 @@ class SimulationParametersBase : public ChomboParameters
             }
         }
 
+        // Scalar field mode extraction (spin weight 0)
+        pp.load("activate_scalar_extraction", activate_scalar_extraction,
+                false);
+        if (activate_scalar_extraction)
+        {
+            pp.load("scalar_num_extraction_radii",
+                    scalar_extraction_params.num_extraction_radii, 1);
+
+            if (pp.contains("scalar_extraction_levels"))
+            {
+                pp.load("scalar_extraction_levels",
+                        scalar_extraction_params.extraction_levels,
+                        scalar_extraction_params.num_extraction_radii);
+            }
+            else
+            {
+                pp.load("scalar_extraction_level",
+                        scalar_extraction_params.extraction_levels, 1, 0);
+            }
+            if (pp.contains("scalar_extraction_radii"))
+            {
+                pp.load("scalar_extraction_radii",
+                        scalar_extraction_params.extraction_radii,
+                        scalar_extraction_params.num_extraction_radii);
+            }
+            else
+            {
+                pp.load("scalar_extraction_radius",
+                        scalar_extraction_params.extraction_radii, 1, 0.1);
+            }
+
+            pp.load("scalar_num_points_phi",
+                    scalar_extraction_params.num_points_phi, 2);
+            pp.load("scalar_num_points_theta",
+                    scalar_extraction_params.num_points_theta, 5);
+            if (scalar_extraction_params.num_points_theta % 2 == 0)
+            {
+                scalar_extraction_params.num_points_theta += 1;
+                pout() << "Parameter: scalar_num_points_theta incompatible "
+                          "with Simpson's rule so increased by 1.\n";
+            }
+            pp.load("scalar_extraction_center",
+                    scalar_extraction_params.center, center);
+
+            if (pp.contains("scalar_modes"))
+            {
+                pp.load("scalar_num_modes",
+                        scalar_extraction_params.num_modes);
+                std::vector<int> scalar_modes_vect(
+                    2 * scalar_extraction_params.num_modes);
+                pp.load("scalar_modes", scalar_modes_vect,
+                        2 * scalar_extraction_params.num_modes);
+                scalar_extraction_params.modes.resize(
+                    scalar_extraction_params.num_modes);
+                for (int i = 0; i < scalar_extraction_params.num_modes; ++i)
+                {
+                    scalar_extraction_params.modes[i].first =
+                        scalar_modes_vect[2 * i];
+                    scalar_extraction_params.modes[i].second =
+                        scalar_modes_vect[2 * i + 1];
+                }
+            }
+            else
+            {
+                // default: l=0 m=0 monopole
+                scalar_extraction_params.num_modes = 1;
+                scalar_extraction_params.modes.resize(1);
+                scalar_extraction_params.modes[0] = {0, 0};
+            }
+
+            pp.load("scalar_write_extraction",
+                    scalar_extraction_params.write_extraction, false);
+
+            std::string scalar_extraction_path;
+            if (pp.contains("scalar_extraction_subpath"))
+            {
+                pp.load("scalar_extraction_subpath", scalar_extraction_path);
+                if (!scalar_extraction_path.empty() &&
+                    scalar_extraction_path.back() != '/')
+                    scalar_extraction_path += "/";
+                if (output_path != "./" && !output_path.empty())
+                    scalar_extraction_path =
+                        output_path + scalar_extraction_path;
+            }
+            else
+                scalar_extraction_path = data_path;
+
+            scalar_extraction_params.data_path = data_path;
+            scalar_extraction_params.extraction_path = scalar_extraction_path;
+
+            pp.load("scalar_extraction_file_prefix",
+                    scalar_extraction_params.extraction_file_prefix,
+                    std::string("Scalar_extraction_"));
+            pp.load("scalar_integral_file_prefix",
+                    scalar_extraction_params.integral_file_prefix,
+                    std::string("Scalar_mode_"));
+        }
+
 #ifdef USE_AHFINDER
         // Apparent horizon parameters
         pp.load("AH_activate", AH_activate, false);
@@ -342,6 +440,9 @@ class SimulationParametersBase : public ChomboParameters
 
     bool activate_extraction;
     spherical_extraction_params_t extraction_params;
+
+    bool activate_scalar_extraction;
+    spherical_extraction_params_t scalar_extraction_params;
 
 #ifdef USE_AHFINDER
     bool AH_activate;
