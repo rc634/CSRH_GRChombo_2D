@@ -56,6 +56,37 @@ class RHUnion
             m_surfaces.back().m_start_time     = a_start_times[i];
             std::fill(m_surfaces.back().m_f.begin(),
                       m_surfaces.back().m_f.end(), a_radii[i]);
+
+            // On restart, all ranks read the centre from rh_surf_N.dat BEFORE
+            // proc 0 prunes it, so the un-modified file is visible to everyone.
+            // We scan for the last row with t <= restart_time ourselves.
+            // Same pattern as GRChombo's SmallDataIO: read first, truncate after.
+            if (a_restart_time > 0.)
+            {
+                std::ifstream fin("rh_surf_" + std::to_string(i) + ".dat");
+                std::string line, last_line;
+                while (std::getline(fin, line))
+                {
+                    if (line.empty() || line.front() == '#') continue;
+                    std::istringstream iss(line);
+                    double t;
+                    if (iss >> t && t <= a_restart_time)
+                        last_line = line;
+                }
+                if (!last_line.empty())
+                {
+                    std::istringstream iss(last_line);
+                    double t, sidx, cx;
+                    if (iss >> t >> sidx >> cx)
+                    {
+                        m_surfaces.back().m_centre[0] = cx;
+                        if (procID() == 0)
+                            pout() << "RHFinder: surface " << i
+                                   << " restarted with centre x = " << cx << "\n";
+                    }
+                }
+            }
+
             if (procID() == 0)
             {
                 const bool is_restart = (a_restart_time > 0.);
@@ -94,30 +125,6 @@ class RHUnion
                     for (int j = 0; j < a_num_points[i]; ++j)
                         m_ffiles[i] << std::setw(16) << ("f[" + std::to_string(j) + "]");
                     m_ffiles[i] << std::endl;
-                }
-
-                // On restart, recover the horizon centre from the last data row
-                // of rh_surf_N.dat (col 0=t, col 1=surf, col 2=x centre).
-                // The file has just been pruned, so the last row is at or before
-                // restart_time.  The radius guess stays as the parameter value.
-                if (is_restart)
-                {
-                    std::ifstream fin("rh_surf_" + std::to_string(i) + ".dat");
-                    std::string line, last_line;
-                    while (std::getline(fin, line))
-                        if (!line.empty() && line.front() != '#')
-                            last_line = line;
-                    if (!last_line.empty())
-                    {
-                        std::istringstream iss(last_line);
-                        double t, sidx, cx;
-                        if (iss >> t >> sidx >> cx)
-                        {
-                            m_surfaces.back().m_centre[0] = cx;
-                            pout() << "RHFinder: surface " << i
-                                   << " restarted with centre x = " << cx << "\n";
-                        }
-                    }
                 }
             }
         }
