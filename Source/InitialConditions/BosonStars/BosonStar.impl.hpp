@@ -135,19 +135,22 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
     // Here we define the full state of a single boosted BS or BH
     // for the current gridpoint or pixel
 
-    // define two blanc star pixels
-    BSPixel bs1;
-    BSPixel bs2;
+    // define three blanc star pixels
+    BSPixel bs1;  // one bh
+    BSPixel bs2;  // central BS
+    BSPixel bs3;  // another bh
 
     // binary_type: 0 = boson star, 1 = black hole (per component)
-    bs1.is_BH = (m_params_BosonStar.binary_type[0] == 1);
-    bs2.is_BH = (m_params_BosonStar.binary_type[1] == 1);
+    bs1.is_BH = true;
+    bs2.is_BH = false;
+    bs3.is_BH = true;
 
     // black hole mass is handled internally in pixel 
 
     // init must come after setting is_BH !
     bs1.init(1., coords, m_1d_sol, m_params_BosonStar);
-    bs2.init(-1., coords, m_1d_sol, m_params_BosonStar);
+    bs2.init(0., coords, m_1d_sol, m_params_BosonStar);
+    bs3.init(-1., coords, m_1d_sol, m_params_BosonStar);
 
     // * - * - * - * - * - * - * - * - * - * - * - * -
 
@@ -162,8 +165,9 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
     // sum metric and curvature 
     for (size_t i = 0; i < 3; i++) {
     for (size_t j = 0; j < 3; j++) {
-        gamma[i][j] = bs1.gamma[i][j] + bs2.gamma[i][j] - kroneker_helfer[i][j];
-        Kij[i][j] = bs1.K[i][j] + bs2.K[i][j];
+        gamma[i][j] = bs1.gamma[i][j] + bs2.gamma[i][j] + bs3.gamma[i][j] 
+                    - 2. * kroneker_helfer[i][j];
+        Kij[i][j] = bs1.K[i][j] + bs2.K[i][j] + bs3.K[i][j];
     }
     }
     // metric det (cofactor expansion along first row)
@@ -178,7 +182,7 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
     // pre-collapsed lapse
     vars.lapse = sqrt(vars.chi);
     // linear addition shift
-    vars.shift[0] = bs1.shift_x + bs2.shift_x;
+    vars.shift[0] = bs1.shift_x + bs2.shift_x + bs3.shift_x;
 
     // trace extrinsic curvature
     // diagonal metric 
@@ -194,11 +198,12 @@ template <class data_t> void BosonStar::compute_BS_binary(Cell<data_t> current_c
     vars.Aww = (Kij[2][2] - (vars.K/3.) * gamma[2][2]) * vars.chi;
 
 
-    // MATTER
-    vars.phi = bs1.phi + bs2.phi;
-    vars.phi_Im = bs1.phi_Im + bs2.phi_Im;
-    vars.Pi = bs1.Pi + bs2.Pi;
-    vars.Pi_Im = bs1.Pi_Im + bs2.Pi_Im;
+    // MATTER - only bs2 has scalar 
+    vars.phi    = bs2.phi;
+    vars.phi_Im = bs2.phi_Im;
+    vars.Pi     = bs2.Pi;
+    vars.Pi_Im  = bs2.Pi_Im;
+
 
     // Store the initial values of the variables
     current_cell.store_vars(vars);
