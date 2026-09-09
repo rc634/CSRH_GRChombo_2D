@@ -16,7 +16,7 @@
 #include "PositiveChiAndAlpha.hpp"
 
 // For tag cells
-#include "ComplexPhiAndChiExtractionTaggingCriterion.hpp"
+#include "ManualAMRComplexPhiAndChiExtractionTaggingCriterion.hpp"
 
 // Problem specific includes
 #include "CCZ4Cartoon.hpp"
@@ -140,9 +140,9 @@ void HeadonBS2DLevel::computeTaggingCriterion(FArrayBox &tagging_criterion,
                                                  const FArrayBox &current_state,
                                                  const double a_maximum)
 {
-    BoxLoops::loop(ComplexPhiAndChiExtractionTaggingCriterion(m_dx, m_level,
+    BoxLoops::loop(ManualAMRComplexPhiAndChiExtractionTaggingCriterion(m_dx, m_level,
                    m_p.mass_extraction_params, m_p.regrid_threshold_phi,
-                   m_p.regrid_threshold_chi), current_state, tagging_criterion);
+                   m_p.regrid_threshold_chi, m_p.m_amr_manual_cap), current_state, tagging_criterion);
 }
 
 void HeadonBS2DLevel::specificPostTimeStep()

@@ -66,6 +66,7 @@ public:
         // BubbleTaggingCriterion regridding
         pp.load("regrid_threshold_phi", regrid_threshold_phi, 1.);
         pp.load("regrid_threshold_chi", regrid_threshold_chi, 1.);
+        pp.load("amr_manual_cap", m_amr_manual_cap, 10);
         pp.load("regrid_wall_width", m_regrid_wall_width, 3.);
         pp.load("wall_min_regrid_level", m_wall_min_regrid_level, 3);
         pp.load("away_max_regrid_level", m_away_max_regrid_level, 0);
@@ -162,6 +163,7 @@ public:
 
     // Tagging thresholds
     Real regrid_threshold_phi, regrid_threshold_chi;
+    int m_amr_manual_cap;
 
     // RH horizon finder
     bool m_RH_activate;
