@@ -14,6 +14,9 @@
 #include "Tensor.hpp"
 #include "Coordinates.hpp"
 #include "DebuggingTools.hpp"
+#include <array>
+#include <cmath>
+#include <vector>
 
 class ManualAMRComplexPhiAndChiExtractionTaggingCriterion
 {
@@ -26,6 +29,11 @@ class ManualAMRComplexPhiAndChiExtractionTaggingCriterion
     const double m_threshold_phi;
     const double m_threshold_chi;
     const int m_manual_cap;
+    const std::array<double, CH_SPACEDIM> m_center;
+    // one entry per forced-refinement box; the two must be the same length,
+    // which SimulationParameters::readParams enforces
+    const std::vector<double> m_force_box_size;
+    const std::vector<int> m_force_box_level;
 
     template <class data_t>
     using MatterVars = typename ComplexScalarField<>::template Vars<data_t>;
@@ -34,18 +42,57 @@ class ManualAMRComplexPhiAndChiExtractionTaggingCriterion
     ManualAMRComplexPhiAndChiExtractionTaggingCriterion(const double a_dx,
         const int a_level, const extraction_params_t a_params,
         const double a_threshold_phi, const double a_threshold_chi,
-        const int a_manual_cap, const bool activate_extraction = false)
-        : m_dx(a_dx), m_deriv(a_dx), m_params(a_params), m_level(a_level),
+        const int a_manual_cap,
+        const std::array<double, CH_SPACEDIM> a_center,
+        const std::vector<double> &a_force_box_size,
+        const std::vector<int> &a_force_box_level,
+        const bool activate_extraction = false)
+        : m_dx(a_dx), m_deriv(a_dx), m_activate_extraction(activate_extraction),
+        m_params(a_params), m_level(a_level),
         m_threshold_phi(a_threshold_phi), m_threshold_chi(a_threshold_chi),
-        m_manual_cap(a_manual_cap), m_activate_extraction(activate_extraction) {};
+        m_manual_cap(a_manual_cap), m_center(a_center),
+        m_force_box_size(a_force_box_size),
+        m_force_box_level(a_force_box_level) {};
 
     template <class data_t> void compute(Cell<data_t> current_cell) const
     {
+        // Forced-refinement boxes: guarantee that the square of side
+        // m_force_box_size[ibox] centred on m_center reaches
+        // m_force_box_level[ibox], by tagging every cell inside it on all
+        // coarser levels. Evaluated before the manual cap so that the
+        // guarantee is absolute.
+        const int num_force_boxes = m_force_box_size.size();
+        data_t forced_criterion = 0.;
+        if (num_force_boxes > 0)
+        {
+            const Coordinates<data_t> coords(current_cell, m_dx, m_center);
+            // A box is a max-norm ball, so both directions collapse into one
+            // comparison and we never have to AND two simd masks together.
+            // (coords.y is a plain double here, it promotes to data_t.)
+            // All boxes share m_center, so this is hoisted out of the loop.
+            // 'using' rather than 'std::abs' so that simd's abs is still found
+            // by ADL; without it abs(double) can resolve to int abs(int).
+            using std::abs;
+            const data_t max_abs_xy = simd_max(abs(coords.x), abs(coords.y));
+
+            for (int ibox = 0; ibox < num_force_boxes; ++ibox)
+            {
+                if (m_level >= m_force_box_level[ibox] ||
+                    m_force_box_size[ibox] <= 0.)
+                    continue;
+
+                auto in_box = simd_compare_lt(max_abs_xy,
+                                              0.5 * m_force_box_size[ibox]);
+                forced_criterion =
+                    simd_conditional(in_box, 1e5, forced_criterion);
+            }
+        }
+
         // If we are above the manual cap, mark every cell as not needing
         // refinement and return immediately.
         if (m_level >= m_manual_cap)
         {
-            current_cell.store_vars(0.0, 0);
+            current_cell.store_vars(forced_criterion, 0);
             return;
         }
 
@@ -85,6 +132,7 @@ class ManualAMRComplexPhiAndChiExtractionTaggingCriterion
         data_t criterion_phi = 20. * m_dx * sqrt(d2_phi_ratio) / m_threshold_phi * phi_weight;
 
         data_t criterion = simd_max(criterion_phi, criterion_chi_puncture);
+        criterion = simd_max(criterion, forced_criterion);
 
         if (m_activate_extraction)
         {

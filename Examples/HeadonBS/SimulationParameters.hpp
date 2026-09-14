@@ -67,6 +67,36 @@ public:
         pp.load("regrid_threshold_phi", regrid_threshold_phi, 1.);
         pp.load("regrid_threshold_chi", regrid_threshold_chi, 1.);
         pp.load("amr_manual_cap", m_amr_manual_cap, 10);
+
+        // Forced-refinement boxes: each entry of amr_extraction_size is the
+        // side of a square centred on 'center' which is guaranteed to be
+        // resolved at the corresponding entry of amr_extraction_level, e.g.
+        //   amr_extraction_size  = 64 32
+        //   amr_extraction_level = 2  3
+        // gives a 64-wide square at level 2 with a 32-wide square at level 3
+        // nested inside it. The number of boxes is inferred from the number of
+        // entries; omitting amr_extraction_size switches the feature off.
+        m_num_amr_extraction_boxes =
+            pp.contains("amr_extraction_size")
+                ? pp.countval("amr_extraction_size")
+                : 0;
+        const int num_amr_extraction_levels =
+            pp.contains("amr_extraction_level")
+                ? pp.countval("amr_extraction_level")
+                : 0;
+        // Checked before loading: getarr would otherwise abort with a much
+        // less helpful message, and a missing level list would silently
+        // default to 0 and leave every box doing nothing.
+        check_parameter("amr_extraction_level", num_amr_extraction_levels,
+                        num_amr_extraction_levels ==
+                            m_num_amr_extraction_boxes,
+                        "must have the same number of entries as "
+                        "amr_extraction_size");
+        pp.load("amr_extraction_size", m_amr_extraction_size,
+                m_num_amr_extraction_boxes, 0.);
+        pp.load("amr_extraction_level", m_amr_extraction_level,
+                m_num_amr_extraction_boxes, 0);
+
         pp.load("regrid_wall_width", m_regrid_wall_width, 3.);
         pp.load("wall_min_regrid_level", m_wall_min_regrid_level, 3);
         pp.load("away_max_regrid_level", m_away_max_regrid_level, 0);
@@ -136,7 +166,19 @@ public:
     }
 
     void check_params()
-    {}
+    {
+        for (int ibox = 0; ibox < m_num_amr_extraction_boxes; ++ibox)
+        {
+            check_parameter("amr_extraction_size", m_amr_extraction_size[ibox],
+                            m_amr_extraction_size[ibox] >= 0.,
+                            "must be non-negative");
+            check_parameter("amr_extraction_level",
+                            m_amr_extraction_level[ibox],
+                            m_amr_extraction_level[ibox] >= 0 &&
+                                m_amr_extraction_level[ibox] <= max_level,
+                            "must be between 0 and max_level");
+        }
+    }
 
     // tagging
     bool activate_extraction;
@@ -164,6 +206,11 @@ public:
     // Tagging thresholds
     Real regrid_threshold_phi, regrid_threshold_chi;
     int m_amr_manual_cap;
+
+    // Forced-refinement boxes
+    int m_num_amr_extraction_boxes;
+    std::vector<double> m_amr_extraction_size;
+    std::vector<int> m_amr_extraction_level;
 
     // RH horizon finder
     bool m_RH_activate;
