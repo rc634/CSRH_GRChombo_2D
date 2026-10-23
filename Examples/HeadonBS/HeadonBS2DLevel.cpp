@@ -153,15 +153,28 @@ void HeadonBS2DLevel::specificPostTimeStep()
         (m_time == 0.); // this form is used when 'specificPostTimeStep' was
                         // called during setup at t=0 from Main
 
-    // ── Diagnostics: compute Weyl4 and constraints on every level ────────────
-    fillAllGhosts();
+    // ── Diagnostics: only computed when something below will read them ───────
+    // Weyl4 is only read by the GW extraction; the constraints, rho_ADM and
+    // Noether charge are only read by the level 0 reductions, which happen
+    // when all levels are synchronised with level 0.
+    const bool calculate_weyl =
+        m_p.activate_extraction == 1 &&
+        at_level_timestep_multiple(m_p.extraction_params.min_extraction_level());
+    const bool calculate_reductions = at_level_timestep_multiple(0);
+
+    if (calculate_weyl || calculate_reductions)
+        fillAllGhosts();
 
     Potential potential(m_p.potential_params);
-    BoxLoops::loop(WeylOmScalar(m_p.extraction_params.center, m_dx),
-                           m_state_new, m_state_diagnostics,
-                           EXCLUDE_GHOST_CELLS);
-    BoxLoops::loop(Constraints<Potential>(m_dx, potential, m_p.m_G_Newton),
+    if (calculate_weyl)
+        BoxLoops::loop(WeylOmScalar(m_p.extraction_params.center, m_dx),
                        m_state_new, m_state_diagnostics, EXCLUDE_GHOST_CELLS);
+    if (calculate_reductions)
+        BoxLoops::loop(
+            make_compute_pack(
+                Constraints<Potential>(m_dx, potential, m_p.m_G_Newton),
+                NoetherCharge<>(m_dx)),
+            m_state_new, m_state_diagnostics, EXCLUDE_GHOST_CELLS);
 
     // ── Apparent horizon finder (Chombo AHFinder, compile-time flag) ──────────
 #ifdef USE_AHFINDER
@@ -188,13 +201,12 @@ void HeadonBS2DLevel::specificPostTimeStep()
 #endif
 
     // ── GW extraction: Weyl4 spherical harmonic modes on extraction spheres ──
-    if (m_p.activate_extraction == 1 &&
-       at_level_timestep_multiple(m_p.extraction_params.min_extraction_level()))
+    if (calculate_weyl)
     {
         if (m_level == m_p.extraction_params.min_extraction_level())
         {
             if (m_verbosity)
-                pout() << "BinaryBSLevel::specificPostTimeStep:"
+                pout() << "HeadonBS2DLevel::specificPostTimeStep:"
                           " Extracting gravitational waves." << endl;
 
             m_gr_amr.m_interpolator->refresh();
@@ -212,7 +224,7 @@ void HeadonBS2DLevel::specificPostTimeStep()
         if (m_level == m_p.scalar_extraction_params.min_extraction_level())
         {
             if (m_verbosity)
-                pout() << "BinaryBSLevel::specificPostTimeStep:"
+                pout() << "HeadonBS2DLevel::specificPostTimeStep:"
                           " Extracting scalar field modes." << endl;
 
             m_gr_amr.m_interpolator->refresh();
@@ -221,13 +233,6 @@ void HeadonBS2DLevel::specificPostTimeStep()
                 m_restart_time);
             scalar_extraction.execute_query(m_gr_amr.m_interpolator);
         }
-    }
-
-    // ── Noether charge: integrated over full AMR hierarchy on coarsest level ──
-    if (at_level_timestep_multiple(0))
-    {
-        BoxLoops::loop(NoetherCharge<>(m_dx), m_state_new, m_state_diagnostics,
-                  EXCLUDE_GHOST_CELLS);
     }
 
     // ── Apparent horizon finder (Robin's radius-based finder) ─────────────────
@@ -252,7 +257,6 @@ void HeadonBS2DLevel::specificPostTimeStep()
     // ── Global scalar diagnostics: written once per coarse timestep ───────────
     if (m_level == 0)
     {
-        bool first_step = (m_time == 0.);
         AMRReductions<VariableType::diagnostic> amr_reductions(m_bh_amr);
 
         // Constraint norms

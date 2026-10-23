@@ -135,10 +135,12 @@ vars_parity            = 0 0 6 0 0   # chi, hij and hww
                          0 1 2 1 2   # lapse shift and B
                          0 0         # phi and Phi_Im
                          0 0         # Pi and Pi_im
-vars_parity_diagnostic = 0 1 2 0     # Ham and Mom
-                         0 7         # Weyl
-                         0 0         # ADM M and P
-                         0 0 0 0 0 0 0 0 0 0 0 0          # rho and other ones
+vars_parity_diagnostic = 0 1 2 0     # Ham, Mom1, Mom2, Mom
+                         0 7         # Weyl4_Re, Weyl4_Im
+                         0 0         # M_adm, P_adm
+                         0 0 0 2     # rho, rho_ADM, Sx, Sy
+                         0 0         # N, mod_phi
+                         0           # Q
 
 # if sommerfeld boundaries selected, must select
 # asymptotic values
