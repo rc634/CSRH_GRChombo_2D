@@ -58,6 +58,7 @@ star_centre = 32 0
 # Potential params
 scalar_mass = 1.0
 phi4_coeff = 0.0 # this is the lamda
+eta2 = 0.0 # V = (m^2|phi|^2 + lambda/2|phi|^4)/(1 + eta2|phi|^2), ignored if solitonic
 solitonic = true # if false, next line is irrelevant. Make true for solitonic potential
 sigma_soliton = 0.15
 print_asymptotics = true

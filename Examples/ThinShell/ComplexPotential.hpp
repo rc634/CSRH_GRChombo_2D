@@ -29,6 +29,7 @@ public:
         //From Robin's code
         double scalar_mass;
         double phi4_coeff;
+        double eta2; // V divided by (1 + eta2 |phi|^2), non-solitonic only
         bool solitonic;
         double sigma_soliton;
 
@@ -57,20 +58,26 @@ public:
                 .solitonic) // if the star is not solitonic, make lambda star
         {
             // The potential value at phi (note the convention with factors of
-            // 1/2) m^2 |phi|^2 + lambda/2 |phi|^4
+            // 1/2) (m^2 |phi|^2 + lambda/2 |phi|^4) / (1 + eta2 |phi|^2)
+            const data_t one_plus_eta2_mod_phi_sq =
+                    1. + m_params.eta2 * modulus_phi_squared;
             V_of_modulus_phi_squared =
-                    m_params.scalar_mass * m_params.scalar_mass *
+                    (m_params.scalar_mass * m_params.scalar_mass *
                     modulus_phi_squared +
                     0.5 * m_params.phi4_coeff * modulus_phi_squared *
-                    modulus_phi_squared;
+                    modulus_phi_squared) / one_plus_eta2_mod_phi_sq;
 
             //   V_of_phi = V_of_modulus_phi_squared; maybe we dont need this
 
             // The potential gradient at phi
-            // m^2 + lambda |phi|^2
+            // (m^2 + lambda |phi|^2 + eta2 lambda/2 |phi|^4)
+            //     / (1 + eta2 |phi|^2)^2
             dVdmodulus_phi_squared =
-                    m_params.scalar_mass * m_params.scalar_mass +
-                    m_params.phi4_coeff * modulus_phi_squared;
+                    (m_params.scalar_mass * m_params.scalar_mass +
+                    m_params.phi4_coeff * modulus_phi_squared +
+                    0.5 * m_params.eta2 * m_params.phi4_coeff *
+                    modulus_phi_squared * modulus_phi_squared) /
+                    (one_plus_eta2_mod_phi_sq * one_plus_eta2_mod_phi_sq);
 
             //   dVdphi = dVdmodulus_phi_squared; maybe we dont need this
         }

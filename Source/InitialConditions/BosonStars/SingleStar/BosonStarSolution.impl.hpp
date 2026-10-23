@@ -629,7 +629,8 @@ double BosonStarSolution::V(const double P)
 {
     if (!solitonic)
     {
-        return MM * P * P + 0.5 * lambda * P * P * P * P;
+        return (MM * P * P + 0.5 * lambda * P * P * P * P) /
+               (1. + eta2 * P * P);
     }
     else
     {
@@ -640,7 +641,9 @@ double BosonStarSolution::DV(const double P)
 {
     if (!solitonic)
     {
-        return MM + lambda * P * P;
+        const double denom = 1. + eta2 * P * P;
+        return (MM + lambda * P * P + 0.5 * eta2 * lambda * P * P * P * P) /
+               (denom * denom);
     }
     else
     {
@@ -896,6 +899,7 @@ void BosonStarSolution::set_initialcondition_params(
     EIGEN = m_params_BosonStar.BS_eigen;
     MM = m_params_potential.scalar_mass * m_params_potential.scalar_mass;
     lambda = m_params_potential.phi4_coeff;
+    eta2 = m_params_potential.eta2;
     solitonic = m_params_potential.solitonic;
     sigma = m_params_potential.sigma_soliton;
     L = max_r * 1.05; // just to make sure the function domain is slightly

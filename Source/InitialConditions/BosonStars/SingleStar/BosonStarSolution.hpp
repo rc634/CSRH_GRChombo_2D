@@ -22,6 +22,7 @@ class BosonStarSolution
                     // OMC are central values of conformal factor and lapse, not
                     // important as long as they are sensible (i.e. order 1)
     double lambda;  // phi 4 coupling in Klein gordon potential
+    double eta2;    // V divided by (1 + eta2 P^2) for non-solitonic stars
     double sigma;   // 0.2 works with PC = 0.05 // parameter for solitonic stars
     bool solitonic; // false fro mini/lambda star. true for solitonic star
     double EIGEN;   // the desired eigenstate, 0 for ground
