@@ -27,6 +27,7 @@ class RHUnion
     std::vector<RHSurf> m_surfaces;
     std::vector<std::ofstream> m_outfiles;
     std::vector<std::ofstream> m_ffiles;
+    std::vector<std::ofstream> m_phifiles;
 
     RHUnion() {}
 
@@ -46,6 +47,8 @@ class RHUnion
         m_outfiles.resize(a_num);
         m_ffiles.clear();
         m_ffiles.resize(a_num);
+        m_phifiles.clear();
+        m_phifiles.resize(a_num);
         for (int i = 0; i < a_num; ++i)
         {
             m_surfaces.emplace_back(a_num_points[i], NG, std::vector<double>{a_centres_x[i], 0.0}, i);
@@ -126,6 +129,14 @@ class RHUnion
                         m_ffiles[i] << std::setw(16) << ("f[" + std::to_string(j) + "]");
                     m_ffiles[i] << std::endl;
                 }
+
+                m_phifiles[i].open("rh_phi" + std::to_string(i) + ".dat", mode);
+                if (!is_restart)
+                    m_phifiles[i] << std::setw(16) << "#t"
+                                  << std::setw(16) << "theta"
+                                  << std::setw(16) << "phi_Re"
+                                  << std::setw(16) << "phi_Im"
+                                  << std::endl;
             }
         }
 
@@ -230,6 +241,50 @@ class RHUnion
                 surf.m_dy_hww[ii] = dy_hww[offset + i];
             }
             surf.fill_all_ghosts();
+            offset += surf.m_n;
+        }
+    }
+
+    // Interpolate the complex scalar field at the current surface points.
+    // Output only, so kept out of interpolate_fields() to avoid paying for it
+    // on every chase iteration.
+    void interpolate_scalar_field()
+    {
+        int total_pts = 0;
+        for (const auto &surf : m_surfaces)
+            total_pts += surf.m_n;
+
+        std::vector<double> qx(total_pts), qy(total_pts);
+        int offset = 0;
+        for (const auto &surf : m_surfaces)
+        {
+            for (int i = 0; i < surf.m_n; ++i)
+            {
+                int ii = i + surf.m_NG; // non-ghost array index
+                qx[offset + i] = surf.m_centre[0] + surf.m_f[ii] * std::cos(surf.m_theta[ii]);
+                qy[offset + i] = surf.m_centre[1] + surf.m_f[ii] * std::sin(surf.m_theta[ii]);
+            }
+            offset += surf.m_n;
+        }
+
+        std::vector<double> phi_Re(total_pts), phi_Im(total_pts);
+
+        InterpolationQuery query(total_pts);
+        query.setCoords(0, qx.data()).setCoords(1, qy.data());
+        query.addComp(c_phi,    phi_Re.data(), Derivative::LOCAL, VariableType::evolution);
+        query.addComp(c_phi_Im, phi_Im.data(), Derivative::LOCAL, VariableType::evolution);
+
+        m_interpolator->interp(query);
+
+        offset = 0;
+        for (auto &surf : m_surfaces)
+        {
+            for (int i = 0; i < surf.m_n; ++i)
+            {
+                int ii = surf.m_NG + i; // non-ghost array index
+                surf.m_phi_Re[ii] = phi_Re[offset + i];
+                surf.m_phi_Im[ii] = phi_Im[offset + i];
+            }
             offset += surf.m_n;
         }
     }
@@ -402,9 +457,12 @@ class RHUnion
             else                                surf.m_state = RHSurf::SolverState::FAR;
         }
 
-        // write diagnostics (rhout) and full f(theta) profile (fout) for all surfaces
+        // write diagnostics (rhout), full f(theta) profile (fout) and the scalar
+        // field on the surface (phiout) for all surfaces
+        interpolate_scalar_field(); // collective, so called on every rank
         rhout(a_time);
         fout(a_time);
+        phiout(a_time);
 
         const double elapsed = std::chrono::duration<double>(
             std::chrono::steady_clock::now() - t_start).count();
@@ -435,6 +493,16 @@ class RHUnion
         {
             if (m_surfaces[i].m_state == RHSurf::SolverState::DORMANT) continue;
             m_surfaces[i].print_f(m_ffiles[i], a_time);
+        }
+    }
+
+    void phiout(double a_time)
+    {
+        if (procID() != 0) return;
+        for (int i = 0; i < (int)m_surfaces.size(); ++i)
+        {
+            if (m_surfaces[i].m_state == RHSurf::SolverState::DORMANT) continue;
+            m_surfaces[i].print_phi(m_phifiles[i], a_time);
         }
     }
 

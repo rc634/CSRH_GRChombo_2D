@@ -54,6 +54,10 @@ class RHSurf
     std::vector<double> m_dx_h22, m_dy_h22;
     std::vector<double> m_dx_hww, m_dy_hww;
 
+    // complex scalar field at surface points, for output only (size n + 2*NG,
+    // ghosts unused); filled by RHUnion::interpolate_scalar_field()
+    std::vector<double> m_phi_Re, m_phi_Im;
+
     RHSurf(int a_n, int a_NG, std::vector<double> a_origin, int a_index = 0)
         : m_centre(a_origin), m_n(a_n), m_NG(a_NG), m_index(a_index),
           m_d_theta(M_PI / a_n),
@@ -70,7 +74,8 @@ class RHSurf
           m_dx_h11(a_n + 2 * a_NG, 0.0), m_dy_h11(a_n + 2 * a_NG, 0.0),
           m_dx_h12(a_n + 2 * a_NG, 0.0), m_dy_h12(a_n + 2 * a_NG, 0.0),
           m_dx_h22(a_n + 2 * a_NG, 0.0), m_dy_h22(a_n + 2 * a_NG, 0.0),
-          m_dx_hww(a_n + 2 * a_NG, 0.0), m_dy_hww(a_n + 2 * a_NG, 0.0)
+          m_dx_hww(a_n + 2 * a_NG, 0.0), m_dy_hww(a_n + 2 * a_NG, 0.0),
+          m_phi_Re(a_n + 2 * a_NG, 0.0), m_phi_Im(a_n + 2 * a_NG, 0.0)
     {
         for (int i = 0; i < m_n + 2 * m_NG; ++i)
             m_theta[i] = (i + 0.5 - m_NG) * m_d_theta;
@@ -638,6 +643,20 @@ class RHSurf
         os << std::endl;
     }
 
+    // Write one row per interior point: t  theta  phi_Re  phi_Im
+    void print_phi(std::ostream &os, double a_time) const
+    {
+        os << std::scientific << std::setprecision(8);
+        RH_FOR_INTERIOR(ii)
+        {
+            os << std::setw(16) << a_time
+               << std::setw(16) << m_theta[ii]
+               << std::setw(16) << m_phi_Re[ii]
+               << std::setw(16) << m_phi_Im[ii] << '\n';
+        }
+        os << std::flush;
+    }
+
     // Remove all rows with t > a_restart_time from this surface's output files.
     // Called before re-opening in append mode on a Chombo restart.
     void prune(double a_restart_time) const
@@ -662,6 +681,7 @@ class RHSurf
         };
         prune_file("rh_surf_" + std::to_string(m_index) + ".dat");
         prune_file("rh_f"     + std::to_string(m_index) + ".dat");
+        prune_file("rh_phi"   + std::to_string(m_index) + ".dat");
     }
 
     void hello() const
