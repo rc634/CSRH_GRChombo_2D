@@ -84,9 +84,10 @@ amr_manual_cap = 5
 # entries; delete amr_extraction_size to switch the feature off.
 # e.g. "64 32" / "2 3" gives a 32-wide square at level 3 nested inside a
 # 64-wide square at level 2.
-# 64 centred on 256 0 => x in [224, 288], y in [0, 32]
-amr_extraction_size  = 64
-amr_extraction_level = 2
+# 480 centred on 256 0 => x in [16, 496], y in [0, 240], which covers the
+# largest extraction radius (200) with a 20% buffer at extraction_levels = 1
+amr_extraction_size  = 480
+amr_extraction_level = 1
 # Frequency of regridding at each level and thresholds on the tagging
 # Need one for each level except the top one, ie max_level items
 # Generally you do not need to regrid frequently on every level
