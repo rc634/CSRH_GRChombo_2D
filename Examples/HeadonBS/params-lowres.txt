@@ -139,10 +139,10 @@ lo_boundary = 1 2
 # if reflective boundaries selected, must set
 # parity of all vars (in order given by UserVariables.hpp)
 # 0 = even
-# 1,2 = odd x,y
-# 3 = odd xy
-vars_parity            = 0 0 6 0 0   # chi, hij and hww
-                         0 0 6 0 0   # K and Aij
+# 1,2 = odd x,y (ODD_X, ODD_Y)
+# 4 = odd xy (order is X, Y, Z, XY, YZ, XZ, XYZ for 1-7)
+vars_parity            = 0 0 4 0 0   # chi, hij and hww
+                         0 0 4 0 0   # K and Aij
                          0 1 2       # Theta, Gamma
                          0 1 2 1 2   # lapse shift and B
                          0 0         # phi and Phi_Im
