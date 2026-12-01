@@ -41,13 +41,16 @@ public:
         // const auto advec_csf =
         //     this->m_deriv.template advection<Vars>(current_cell, vars.shift);
 
-        // Coordinates<data_t> coords(current_cell, this->m_deriv.m_dx);
-        //
+        Coordinates<data_t> coords(current_cell, this->m_deriv.m_dx);
         // using namespace TensorAlgebra;
 
         // calculate Noether charge
         data_t N = pow(vars.chi, -1.5) * (vars.phi_Im
             * vars.Pi - vars.phi * vars.Pi_Im);
+
+        // cartoon volume element, so that summing N over the 2D grid gives
+        // the total charge (y is the cylindrical radius)
+        N *= 2. * M_PI * coords.y;
 
         //Calculate modulus of the scalar field
         data_t mod_phi = sqrt(vars.phi * vars.phi
