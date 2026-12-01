@@ -89,6 +89,12 @@ struct BSPixel
 
         // params
         w = sol.get_w();
+        // boson - antiboson collision: the second star (a_dir = -1) rotates
+        // in the opposite sense in the complex plane
+        if (BSpp.antiboson && a_dir < 0.)
+        {
+            w = -w;
+        }
         if (is_BH && BSpp.BH_override)
         {
             m = BSpp.BH_mass;

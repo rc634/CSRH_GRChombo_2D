@@ -178,6 +178,31 @@ public:
                                 m_amr_extraction_level[ibox] <= max_level,
                             "must be between 0 and max_level");
         }
+
+        // Reflecting at the collision plane maps w -> -w, so for a boson -
+        // antiboson pair phi(-x) = conj(phi(x)): phi_Im and Pi_Im are odd in x.
+        // For identical stars they are even.
+        if (bosonstar_params.binary &&
+            boundary_params.lo_boundary[0] == BoundaryConditions::REFLECTIVE_BC)
+        {
+            const int parity_Im = bosonstar_params.antiboson
+                                      ? (int)BoundaryConditions::ODD_X
+                                      : (int)BoundaryConditions::EVEN;
+            check_parameter("vars_parity[c_phi_Im]",
+                            boundary_params.vars_parity[c_phi_Im],
+                            boundary_params.vars_parity[c_phi_Im] == parity_Im,
+                            "must be 1 if antiboson, else 0, when reflecting "
+                            "in x");
+            check_parameter("vars_parity[c_Pi_Im]",
+                            boundary_params.vars_parity[c_Pi_Im],
+                            boundary_params.vars_parity[c_Pi_Im] == parity_Im,
+                            "must be 1 if antiboson, else 0, when reflecting "
+                            "in x");
+            check_parameter("BS_phase", bosonstar_params.BS_phase,
+                            !bosonstar_params.antiboson ||
+                                bosonstar_params.BS_phase == 0.,
+                            "must be 0 for antiboson when reflecting in x");
+        }
     }
 
     // tagging

@@ -26,6 +26,8 @@ struct BosonStar_params_t
     double BH_mass;                                // mass of any BH component
     bool   BH_override;                            // if true, use BH_mass instead of sol.get_ADMmass() for BH pixels
 
+    bool   antiboson;                              // if true, the second star has w -> -w
+
     bool print_asymptotics;
     double Newtons_constant;
 
@@ -36,7 +38,6 @@ struct BosonStar_params_t
     double radius_width1;
     double radius_width2;
     int conformal_factor_power;
-    bool antiboson;
 };
 
 #endif /* BOSONSTARPARAMS_HPP_ */
