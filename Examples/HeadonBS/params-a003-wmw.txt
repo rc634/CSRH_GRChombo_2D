@@ -49,7 +49,7 @@ binary_separation = 128.0
 binary_rapidity = 0.309519 # v = 0.3
 BS_phase = 0.0
 BS_eigen = 0 # accepts ints < 20, radial excitation mode. If you really need eigen>=20 ask Robin
-BS_gridpoints = 300001
+BS_gridpoints = 600001
 BS_amplitude = 0.03
 antiboson = true # second star has w -> -w
 binary = true # make false for one star
@@ -77,9 +77,9 @@ print_asymptotics = true
 # NB - if you have a non-cubic grid, you can specify 'N1' or 'N1_full',
 # 'N2' or 'N2_full' and 'N3' or 'N3_full' ( then dx_coarsest = L/N(max) )
 # NB - the N values need to be multiples of the block_factor
-N1 = 512
-N2 = 512
-L = 512
+N1 = 1024
+N2 = 1024
+L = 1024
 
 # Maximum number of times you can regrid above coarsest level
 max_level = 5 # There are (max_level+1) grids, so min is zero
@@ -90,9 +90,9 @@ amr_manual_cap = 5
 # entries; delete amr_extraction_size to switch the feature off.
 # e.g. "64 32" / "2 3" gives a 32-wide square at level 3 nested inside a
 # 64-wide square at level 2.
-# Quarter plane, centred on 0 0: level 1 for x, y < 240 and level 2 for
+# Quarter plane, centred on 0 0: level 1 for x, y < 320 and level 2 for
 # x, y < 120, covering the extraction radii at the levels used below
-amr_extraction_size = 480 240
+amr_extraction_size = 640 240
 amr_extraction_level = 1 2
 # Frequency of regridding at each level and thresholds on the tagging
 # Need one for each level except the top one, ie max_level items
@@ -212,9 +212,9 @@ min_lapse = 1.e-6
 # GW extraction params
 extraction_center = 0 0
 activate_extraction = 1
-num_extraction_radii = 5
-extraction_radii = 60. 80. 100. 160. 200.
-extraction_levels = 2 2 2 1 1
+num_extraction_radii = 11
+extraction_radii = 40. 60. 80. 100. 120. 140. 160. 180. 200. 250. 300.
+extraction_levels = 2 2 2 2 1 1 1 1 1 1 1
 num_points_phi = 72
 num_points_theta = 108
 num_modes = 5
@@ -242,9 +242,11 @@ extraction_extrapolation_radii_ADM = 0 1 2
 # Scalar field extraction params
 activate_scalar_extraction = 1
 scalar_extraction_center = 0 0
-scalar_num_extraction_radii = 5
-scalar_extraction_radii = 60. 80. 100. 160. 200.
-scalar_extraction_levels = 2 2 2 1 1
+scalar_num_extraction_radii = 18
+# modes with frequency < scalar_mass are trapped and decay exponentially in r,
+# hence the near radii (inside the stars' path, only meaningful after merger)
+scalar_extraction_radii = 2. 3. 5. 10. 15. 20. 30. 40. 60. 80. 100. 120. 140. 160. 180. 200. 250. 300.
+scalar_extraction_levels = 2 2 2 2 2 2 2 2 2 2 2 1 1 1 1 1 1 1
 scalar_num_points_phi = 72
 scalar_num_points_theta = 108
 scalar_num_modes = 7
