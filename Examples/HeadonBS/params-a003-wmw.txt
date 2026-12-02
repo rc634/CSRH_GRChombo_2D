@@ -23,7 +23,7 @@ plot_prefix = plt/Bosonp_
 checkpoint_interval = 200
 # set to 0 to turn off plot files (except at t=0 and t=stop_time)
 # set to -1 to never ever print plotfiles
-plot_interval = 10
+plot_interval = 20
 num_plot_vars = 10
 # plot_vars = phi phi_Im Weyl4_Re Weyl4_Im rho chi Ham Mom #Sxx Sxy Syy Sww S Sxx_TF Sxy_TF Syy_TF Sww_TF
 plot_vars = chi K lapse phi phi_Im Weyl4_Re Ham Mom N mod_phi
@@ -175,7 +175,7 @@ nonzero_asymptotic_values = 1.0 1.0 1.0 1.0 1.0
 # Evolution parameters
 # dt will be dx*dt_multiplier on each grid level
 dt_multiplier = 0.25
-stop_time = 600.0
+stop_time = 1000.0
 #max_steps = 30
 # Spatial derivative order (only affects CCZ4 RHS)
 # not added to this example yet
