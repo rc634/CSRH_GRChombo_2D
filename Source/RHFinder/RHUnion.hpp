@@ -306,7 +306,17 @@ class RHUnion
         {
             if (surf.m_dead || surf.m_state == RHSurf::SolverState::DORMANT) continue;
             const double r = surf.average_f();
-            if (r <= surf.m_rmin || r >= surf.m_rmax)
+            // f is clamped to [m_rmin, m_rmax], so the mean of a surface that
+            // has shrunk onto m_rmin can sit a rounding error above it: test
+            // with a margin. Such a surface had no horizon to find (e.g. it
+            // started before collapse), so restart it at r = 1 to try again.
+            if (r <= 1.01 * surf.m_rmin)
+            {
+                pout() << "RHFinder: surface " << surf.m_index
+                       << " shrank to r_min (mean_r=" << r << "), resetting to r=1\n";
+                surf.reset(1.0);
+            }
+            else if (r >= surf.m_rmax)
             {
                 pout() << "RHFinder: surface " << surf.m_index
                        << " out of bounds (mean_r=" << r << "), resetting to r=5\n";
